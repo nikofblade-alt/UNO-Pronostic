@@ -1,0 +1,13 @@
+UNO PRONOSTIC - démarrage rapide (Termux sur Android)
+
+1) pkg install python
+2) pip install -r requirements.txt
+3) cp .env.example .env   puis édite .env et mets ta clé ODDS_API_KEY
+4) Test sans clé :  python3 test_pipeline.py
+5) Lancer le robot : python3 main.py
+6) Afficher l'interface (2e session Termux) :
+      python3 -m http.server 8000
+   puis ouvre dans Chrome :  http://localhost:8000/index.html
+   (ouvrir index.html directement ne marche pas : le navigateur bloque data.json)
+
+Hébergement (Railway/Render...) : le Procfile lance "python3 main.py".
