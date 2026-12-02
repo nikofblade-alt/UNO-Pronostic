@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>UNO PRONOSTIC</title>
+<style>
+  :root { --bg:#070a10; --card:#0f1522; --soft:#151d2e; --line:rgba(96,165,250,.25); --blue:#2563eb; --blue2:#3b82f6;
+          --txt:#f1f5f9; --mut:#94a3b8; --win:#22c55e; --loss:#ef4444; --warn:#f59e0b; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--txt); font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif; font-size:15px;
+         padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 82px); }
+  .ball { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:0; }
+  .ball svg { width:360px; max-width:80vw; opacity:.05; animation:spin 40s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .app { position:relative; z-index:1; max-width:760px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  h1 { font-size:1.15rem; letter-spacing:1.5px; }
+  .upd { color:var(--mut); font-size:.72rem; text-align:right; }
+  h2 { font-size:1.05rem; margin:4px 0 10px; }
+  h3 { font-size:.9rem; color:var(--mut); margin:14px 0 8px; text-transform:uppercase; letter-spacing:.5px; }
+  .view { display:none; } .view.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .between { justify-content:space-between; }
+  .mut { color:var(--mut); font-size:.8rem; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat { text-align:center; padding:14px 6px; }
+  .stat b { display:block; font-size:1.6rem; }
+  .btn { background:var(--blue); color:#fff; border:0; border-radius:9px; padding:10px 14px; font-weight:600; font-size:.9rem; cursor:pointer; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); }
+  .btn.sm { padding:6px 10px; font-size:.78rem; }
+  .btn.red { background:#7f1d1d; }
+  input, select { background:#080c14; color:var(--txt); border:1px solid var(--line); border-radius:9px; padding:10px; font-size:.92rem; width:100%; }
+  label { display:block; font-size:.78rem; color:var(--mut); margin:8px 0 4px; }
+  .odds { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+  .od { background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:8px 4px; text-align:center; color:var(--txt); cursor:pointer; font-size:.95rem; }
+  .od small { display:block; color:var(--mut); font-size:.7rem; margin-bottom:2px; }
+  .od i { display:block; font-style:normal; font-size:.66rem; color:var(--win); height:12px; }
+  .od.on { background:var(--blue); border-color:#fff; } .od.on small { color:#dbeafe; } .od.on i { color:#bbf7d0; }
+  .od.dim { opacity:.75; }
+  .badge { font-size:.7rem; padding:2px 8px; border-radius:20px; border:1px solid var(--line); color:var(--mut); }
+  .badge.WON { color:var(--win); border-color:var(--win); } .badge.LOST { color:var(--loss); border-color:var(--loss); }
+  .badge.PENDING { color:var(--warn); border-color:var(--warn); }
+  .lg { margin:14px 0 6px; font-size:.82rem; color:var(--blue2); font-weight:700; }
+  .box { border-left:3px solid var(--win); background:var(--soft); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:.82rem; }
+  .box.loss { border-left-color:var(--loss); }
+  .bar { height:6px; background:#1e293b; border-radius:6px; overflow:hidden; margin-top:6px; } .bar span { display:block; height:100%; background:var(--blue2); }
+  details summary { cursor:pointer; color:var(--blue2); font-size:.82rem; margin-top:8px; }
+  .sw { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid rgba(148,163,184,.12); }
+  .tog { min-width:54px; padding:6px 0; border-radius:20px; border:1px solid var(--line); background:transparent; color:var(--mut); font-weight:700; font-size:.75rem; }
+  .tog.on { background:var(--win); color:#052e16; border-color:var(--win); }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; }
+  .chip { white-space:nowrap; background:var(--soft); border:1px solid var(--line); color:var(--txt); border-radius:20px; padding:7px 12px; font-size:.8rem; }
+  .log { display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow-y:auto; margin:10px 0; }
+  .mu { align-self:flex-end; background:var(--blue); padding:8px 12px; border-radius:12px; max-width:85%; }
+  .ma { align-self:flex-start; background:var(--card); border:1px solid var(--line); padding:10px 12px; border-radius:12px; max-width:92%; white-space:pre-line; line-height:1.45; }
+  .scoreform { display:flex; gap:6px; align-items:center; margin-top:10px; } .scoreform input { width:64px; text-align:center; }
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:5; display:grid; grid-template-columns:repeat(6,1fr); background:rgba(10,14,22,.97);
+        border-top:1px solid var(--line); padding:6px 4px calc(env(safe-area-inset-bottom,0px) + 6px); }
+  nav a { text-align:center; text-decoration:none; color:var(--mut); font-size:.64rem; padding:4px 0; border-radius:8px; }
+  nav a span { display:block; font-size:1.2rem; line-height:1.3; } nav a.on { color:#fff; background:rgba(37,99,235,.35); }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 80px); background:#1e293b; border:1px solid var(--line);
+           padding:10px 16px; border-radius:20px; z-index:9; font-size:.85rem; display:none; max-width:90vw; }
+  .empty { text-align:center; color:var(--mut); padding:26px 10px; }
+</style>
+</head>
+<body>
+<div class="ball" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="94" fill="#0f172a" stroke="#fff" stroke-width="4"/><polygon points="100,66 128,86 117,119 83,119 72,86" fill="#fff"/><line x1="100" y1="66" x2="100" y2="6" stroke="#fff" stroke-width="3"/><line x1="128" y1="86" x2="184" y2="68" stroke="#fff" stroke-width="3"/><line x1="117" y1="119" x2="152" y2="178" stroke="#fff" stroke-width="3"/><line x1="83" y1="119" x2="48" y2="178" stroke="#fff" stroke-width="3"/><line x1="72" y1="86" x2="16" y2="68" stroke="#fff" stroke-width="3"/></svg></div>
+
+<div class="app">
+  <header><h1>⚽ UNO PRONOSTIC</h1><div class="upd" id="upd">Chargement…</div></header>
+
+  <section class="view" id="v-home">
+    <div class="grid2">
+      <div class="card stat"><b id="s-avail">0</b><span class="mut">Matchs disponibles</span></div>
+      <div class="card stat"><b id="s-pend">0</b><span class="mut">Suivis en attente</span></div>
+      <div class="card stat"><b id="s-won" style="color:var(--win)">0</b><span class="mut">Gagnés</span></div>
+      <div class="card stat"><b id="s-lost" style="color:var(--loss)">0</b><span class="mut">Perdus</span></div>
+    </div>
+    <div class="card"><div class="row between"><span>Réussite</span><b id="s-rate">0%</b></div><div class="bar"><span id="s-bar" style="width:0"></span></div></div>
+    <h3>Aller vers</h3>
+    <div class="grid2">
+      <a class="btn" href="#matchs" style="text-align:center;text-decoration:none">⚽ Choisir des matchs</a>
+      <a class="btn ghost" href="#fifa" style="text-align:center;text-decoration:none">🎮 FIFA 1xBet</a>
+    </div>
+    <h3>Prochains matchs suivis</h3>
+    <div id="home-follow"></div>
+  </section>
+
+  <section class="view" id="v-matchs">
+    <h2>Matchs disponibles</h2>
+    <div class="card">
+      <div class="row">
+        <select id="f-league" style="flex:1"></select>
+        <button class="btn sm" data-act="scan">🔄 Actualiser</button>
+      </div>
+      <input id="f-search" placeholder="Rechercher une équipe…" style="margin-top:8px" />
+      <div class="mut" style="margin-top:8px">Touche une cote 1xBet pour suivre le match avec ce choix. Touche-la encore pour arrêter.</div>
+    </div>
+    <div id="match-list"></div>
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="more" style="display:none" data-act="more">Afficher plus</button></div>
+    <h3>Championnats</h3>
+    <div class="card">
+      <div class="mut" id="lg-info"></div>
+      <input id="lg-search" placeholder="Rechercher un championnat…" style="margin:8px 0" />
+      <div id="lg-list"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-follow">
+    <h2>Mes matchs suivis</h2>
+    <div id="follow-list"></div>
+  </section>
+
+  <section class="view" id="v-fifa">
+    <h2>🎮 FIFA / ligues simulées 1xBet</h2>
+    <div class="card">
+      <div class="mut">Ces matchs ne sont pas dans l'API de cotes : recopie ce que tu vois sur 1xBet.</div>
+      <form id="fifa-form">
+        <label>Championnat</label>
+        <input id="fa-league" list="fa-leagues" placeholder="Ex. FIFA 20 min H2H GG League" required />
+        <datalist id="fa-leagues"><option value="FIFA - H2H GG League"><option value="FIFA - Esports Battle"><option value="FIFA - Volta"><option value="FIFA - Cyber League"></datalist>
+        <div class="grid2">
+          <div><label>Équipe / joueur 1</label><input id="fa-home" required /></div>
+          <div><label>Équipe / joueur 2</label><input id="fa-away" required /></div>
+        </div>
+        <div class="grid2">
+          <div><label>Pari</label>
+            <select id="fa-sel">
+              <option value="HOME">1 (domicile gagne)</option><option value="DRAW">N (nul)</option><option value="AWAY">2 (extérieur gagne)</option>
+              <option value="OVER_2.5">Plus de 2.5 buts</option><option value="UNDER_2.5">Moins de 2.5 buts</option>
+              <option value="OVER_1.5">Plus de 1.5 buts</option><option value="UNDER_1.5">Moins de 1.5 buts</option>
+              <option value="BTTS_YES">Les 2 marquent : oui</option><option value="BTTS_NO">Les 2 marquent : non</option>
+            </select></div>
+          <div><label>Cote 1xBet</label><input id="fa-odds" inputmode="decimal" placeholder="1.85" required /></div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:12px">➕ Ajouter ce match</button>
+      </form>
+    </div>
+    <div id="fifa-list"></div>
+  </section>
+
+  <section class="view" id="v-scores">
+    <h2>🎯 Scores exacts</h2>
+    <div class="mut" style="margin-bottom:10px">Les scores les plus répétés sur les matchs terminés, avec les cotes associées.</div>
+    <div id="score-list"></div>
+  </section>
+
+  <section class="view" id="v-chat">
+    <h2>🤖 Android</h2>
+    <div class="chips" id="chips"></div>
+    <div class="log" id="chat-log"></div>
+    <form class="row" id="chat-form" style="flex-wrap:nowrap">
+      <input id="chat-input" placeholder="Écris « aide » pour commencer…" required />
+      <button class="btn">Envoyer</button>
+    </form>
+  </section>
+</div>
+
+<nav id="nav">
+  <a href="#home"><span>🏠</span>Accueil</a>
+  <a href="#matchs"><span>⚽</span>Matchs</a>
+  <a href="#follow"><span>⭐</span>Suivis</a>
+  <a href="#fifa"><span>🎮</span>FIFA</a>
+  <a href="#scores"><span>🎯</span>Scores</a>
+  <a href="#chat"><span>🤖</span>Chat</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+let D = { updated_at:"", stats:{}, leagues:[], matches:[], exact_scores:[], chat:[] };
+let shown = 40;
+const SEL = { HOME:"1", DRAW:"N", AWAY:"2", "OVER_2.5":"+2.5 buts", "UNDER_2.5":"-2.5 buts", "OVER_1.5":"+1.5 buts", "UNDER_1.5":"-1.5 buts", BTTS_YES:"BTTS oui", BTTS_NO:"BTTS non" };
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const f2 = n => Number(n).toFixed(2);
+const VIEWS = ["home","matchs","follow","fifa","scores","chat"];
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 2800); }
+function when(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("fr-FR", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }); }
+
+async function api(path, body) {
+  const res = await fetch(path, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body || {}) });
+  let data = {}; try { data = await res.json(); } catch (_e) {}
+  if (!res.ok || data.error) throw new Error(data.error || ("Erreur " + res.status));
+  return data;
+}
+async function loadData() {
+  try { const r = await fetch("data.json?t=" + Date.now(), { cache:"no-store" }); if (r.ok) D = Object.assign(D, await r.json()); }
+  catch (_e) { D.updated_at = "serveur injoignable"; }
+  render();
+}
+
+/* ---------- cartes ---------- */
+function oddsBlock(m) {
+  const o = m.odds || {}, x = o["1xbet"] || {}, p = o.pinnacle || {};
+  const has1x = Object.keys(x).length > 0, base = has1x ? x : p;
+  if (!Object.keys(base).length) return `<div class="mut" style="margin-top:8px">Cotes indisponibles</div>`;
+  const btn = s => {
+    if (!base[s]) return `<div></div>`;
+    const on = m.tracked && m.selection === s;
+    const better = has1x && p[s] && x[s] / p[s] >= 1.01 ? "+" + Math.round((x[s] / p[s] - 1) * 100) + "% vs Pin." : "";
+    return `<button class="od ${on ? "on" : ""} ${has1x ? "" : "dim"}" data-act="track" data-id="${esc(m.match_id)}" data-sel="${s}"><small>${SEL[s]}</small>${f2(base[s])}<i>${better}</i></button>`;
+  };
+  return `<div class="odds">${["HOME","DRAW","AWAY"].map(btn).join("")}</div>` +
+    `<div class="mut" style="margin-top:6px">${has1x ? "Cotes 1xBet" : "Pas de 1xBet : cotes Pinnacle"}${has1x && Object.keys(p).length ? " • réf. Pinnacle " + ["HOME","DRAW","AWAY"].map(s => p[s] ? f2(p[s]) : "-").join(" / ") : ""}</div>`;
+}
+function followCard(m, compact) {
+  const pend = m.status === "PENDING";
+  const conf = Math.round(m.confidence_score || 0);
+  return `<div class="card">
+    <div class="row between"><b>${esc(m.home_team)} vs ${esc(m.away_team)}</b><span class="badge ${m.status}">${{PENDING:"En attente",WON:"Gagné",LOST:"Perdu"}[m.status] || esc(m.status)}</span></div>
+    <div class="mut">${esc(m.league_name)}${m.source === "API" ? " • " + when(m.kickoff_time) : " • saisie manuelle"}</div>
+    <div class="row" style="margin-top:8px"><span class="badge" style="color:#fff;border-color:#fff">${SEL[m.selection] || esc(m.selection)} @ ${f2(m.selected_odds)}</span><span class="mut">${esc(m.selected_bookmaker)}</span>${m.final_score ? `<span class="mut">• Score ${esc(m.final_score)}</span>` : ""}</div>
+    ${compact ? "" : `
+    <div class="mut" style="margin-top:8px">Confiance ${conf}% <div class="bar"><span style="width:${conf}%"></span></div></div>
+    <details><summary>Analyse & mémoire</summary>
+      <div class="mut" style="margin-top:6px">Opposition : ${esc(m.opposite_selection)}</div>
+      <div class="box">✅ ${esc(m.similar_win_refs || "-")}</div>
+      <div class="box loss">⚠️ ${esc(m.similar_loss_warnings || "-")}</div>
+    </details>
+    ${pend ? `<div class="scoreform"><span class="mut">Score final</span><input type="number" min="0" inputmode="numeric" placeholder="0"><span>-</span><input type="number" min="0" inputmode="numeric" placeholder="0">
+      <button class="btn sm" data-act="settle" data-id="${esc(m.match_id)}">OK</button><button class="btn sm ghost" data-act="untrack" data-id="${esc(m.match_id)}">Retirer</button></div>` : ""}`}
+  </div>`;
+}
+
+/* ---------- rendu ---------- */
+function render() {
+  const s = D.stats || {};
+  $("upd").textContent = "Mis à jour " + (D.updated_at || "—");
+  $("s-avail").textContent = s.available ?? 0; $("s-pend").textContent = s.pending ?? 0;
+  $("s-won").textContent = s.won ?? 0; $("s-lost").textContent = s.lost ?? 0;
+  $("s-rate").textContent = (s.rate ?? 0) + "%"; $("s-bar").style.width = (s.rate ?? 0) + "%";
+
+  const tracked = D.matches.filter(m => m.tracked);
+  const pend = tracked.filter(m => m.status === "PENDING");
+  $("home-follow").innerHTML = pend.slice(0, 3).map(m => followCard(m, true)).join("") ||
+    `<div class="card empty">Aucun match suivi.<br>Va dans « Matchs » et touche une cote.</div>`;
+
+  // Matchs disponibles
+  const sel = $("f-league"), cur = sel.value;
+  const names = [...new Set(D.matches.filter(m => m.source === "API" && m.status === "PENDING").map(m => m.league_name))].sort();
+  sel.innerHTML = `<option value="">Tous les championnats (${names.length})</option>` + names.map(n => `<option ${n === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const q = $("f-search").value.trim().toLowerCase();
+  let list = D.matches.filter(m => m.source === "API" && m.status === "PENDING" &&
+    (!sel.value || m.league_name === sel.value) && (!q || (m.home_team + " " + m.away_team).toLowerCase().includes(q)));
+  list.sort((a, b) => a.kickoff_time.localeCompare(b.kickoff_time));
+  let html = "", last = "";
+  list.slice(0, shown).forEach(m => {
+    if (m.league_name !== last) { html += `<div class="lg">${esc(m.league_name)}</div>`; last = m.league_name; }
+    html += `<div class="card"><div class="row between"><b>${esc(m.home_team)} vs ${esc(m.away_team)}</b>${m.tracked ? `<span class="badge PENDING">Suivi ✓</span>` : ""}</div>
+      <div class="mut">${when(m.kickoff_time)}</div>${oddsBlock(m)}</div>`;
+  });
+  $("match-list").innerHTML = html || `<div class="card empty">Aucun match.<br>Active un championnat ci-dessous puis touche « Actualiser ».</div>`;
+  $("more").style.display = list.length > shown ? "block" : "none";
+
+  // Championnats
+  $("lg-info").textContent = `${s.active_leagues ?? 0} championnat(s) actif(s). Chaque championnat actif consomme des crédits API à chaque scan : n'active que ceux qui t'intéressent.`;
+  const lq = $("lg-search").value.trim().toLowerCase();
+  $("lg-list").innerHTML = D.leagues.filter(l => !lq || l.league_name.toLowerCase().includes(lq)).slice(0, 60).map(l =>
+    `<div class="sw"><span>${esc(l.league_name)}<br><span class="mut">${l.category === "FIFA" ? "FIFA" : "Clubs"}</span></span>
+     <button class="tog ${l.active ? "on" : ""}" data-act="league" data-key="${esc(l.league_key)}" data-active="${l.active ? 0 : 1}">${l.active ? "ON" : "OFF"}</button></div>`).join("") ||
+    `<div class="empty">Aucun championnat.</div>`;
+
+  // Suivis (API) + FIFA (manuel)
+  const apiF = tracked.filter(m => m.source !== "MANUAL").sort((a, b) => (a.status === "PENDING" ? 0 : 1) - (b.status === "PENDING" ? 0 : 1));
+  $("follow-list").innerHTML = apiF.map(m => followCard(m)).join("") || `<div class="card empty">Aucun match suivi.<br>Va dans « Matchs » et touche une cote 1xBet.</div>`;
+  const man = tracked.filter(m => m.source === "MANUAL").sort((a, b) => (a.status === "PENDING" ? 0 : 1) - (b.status === "PENDING" ? 0 : 1));
+  $("fifa-list").innerHTML = (man.length ? `<h3>Mes matchs FIFA</h3>` : "") + man.map(m => followCard(m)).join("");
+
+  $("score-list").innerHTML = (D.exact_scores || []).map(e =>
+    `<div class="card"><div class="row between"><b style="font-size:1.2rem">${esc(e.exact_score)}</b><span class="badge">répété ${esc(e.repeat_count)}x</span></div>
+     <div class="mut" style="margin-top:6px">Cotes : ${esc(e.top_repeated_odds)}</div>
+     <details><summary>Signaux dominants</summary><div class="mut" style="margin-top:6px">${esc(e.dominant_signals)}</div></details></div>`).join("") ||
+    `<div class="card empty">Aucun score enregistré.<br>Ils apparaissent quand tes matchs suivis sont terminés.</div>`;
+
+  $("chat-log").innerHTML = (D.chat || []).map(c =>
+    (c.user_message.startsWith("[REMARQUE") ? "" : `<div class="mu">${esc(c.user_message)}</div>`) + `<div class="ma">${esc(c.android_reply)}</div>`).join("") ||
+    `<div class="ma">🤖 Salut ! Touche un bouton ci-dessus ou écris « aide ».</div>`;
+}
+
+/* ---------- navigation ---------- */
+function route() {
+  let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "home";
+  VIEWS.forEach(n => $("v-" + n).classList.toggle("on", n === v));
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + v));
+  window.scrollTo(0, 0);
+  if (v === "chat") { const l = $("chat-log"); l.scrollTop = l.scrollHeight; }
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- actions ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  try {
+    if (act === "more") { shown += 40; render(); return; }
+    if (act === "track") {
+      const m = D.matches.find(x => x.match_id === id);
+      if (m && m.tracked && m.selection === b.dataset.sel) { await api("api/untrack", { match_id: id }); toast("Match retiré."); }
+      else { await api("api/track", { match_id: id, selection: b.dataset.sel }); toast("✅ Match suivi."); }
+    } else if (act === "untrack") { await api("api/untrack", { match_id: id }); toast("Match retiré."); }
+    else if (act === "settle") {
+      const ins = b.closest(".scoreform").querySelectorAll("input");
+      const r = await api("api/settle", { match_id: id, home_score: ins[0].value, away_score: ins[1].value });
+      toast(r.won ? "🎉 Gagné (" + r.score + ")" : "❌ Perdu (" + r.score + ")");
+    } else if (act === "league") { await api("api/league", { league_key: b.dataset.key, active: b.dataset.active === "1" }); }
+    else if (act === "scan") {
+      await api("api/scan"); toast("🔄 Actualisation lancée…");
+      setTimeout(loadData, 8000); setTimeout(loadData, 20000); return;
+    }
+    await loadData();
+  } catch (err) { toast("⚠️ " + err.message); }
+});
+
+$("f-league").addEventListener("change", () => { shown = 40; render(); });
+$("f-search").addEventListener("input", () => { shown = 40; render(); });
+$("lg-search").addEventListener("input", render);
+
+$("fifa-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await api("api/manual", { league: $("fa-league").value, home: $("fa-home").value, away: $("fa-away").value, selection: $("fa-sel").value, odds: $("fa-odds").value });
+    ["fa-home", "fa-away", "fa-odds"].forEach(i => $(i).value = "");
+    toast("✅ Match FIFA ajouté."); await loadData();
+  } catch (err) { toast("⚠️ " + err.message); }
+});
+
+async function sendChat(text) {
+  text = text.trim(); if (!text) return;
+  $("chat-input").value = "";
+  try { await api("api/chat", { message: text }); await loadData(); }
+  catch (err) { toast("⚠️ " + err.message); }
+  const l = $("chat-log"); l.scrollTop = l.scrollHeight;
+}
+$("chat-form").addEventListener("submit", e => { e.preventDefault(); sendChat($("chat-input").value); });
+$("chips").innerHTML = ["Bilan", "Gagnants", "Pertes", "Suivis", "Scores", "FIFA", "Cotes", "Aide"].map(c => `<button class="chip" data-chip="${c}">${c}</button>`).join("");
+$("chips").addEventListener("click", e => { const c = e.target.closest("[data-chip]"); if (c) sendChat(c.dataset.chip); });
+
+route(); loadData();
+setInterval(() => { const a = document.activeElement; if (!a || !/INPUT|SELECT|TEXTAREA/.test(a.tagName)) loadData(); }, 60000);
+</script>
+</body>
+</html>
